@@ -53,3 +53,5 @@ dictaline/
 *Acknowledgments
 
     Developed with Gemini, used for UI/UX design, feature ideation, mobile layout adaptation, and iterative code refinement.
+##Link
+   https://charanv02.github.io/DictaLine/
