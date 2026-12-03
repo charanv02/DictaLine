@@ -1,0 +1,1763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0B0F19" />
+  <title>DictaLine — Line-by-Line Dictation for Handwriting</title>
+  <style>
+    :root {
+      --bg: #0B0F19;
+      --panel: #101522;
+      --surface: #161B26;
+      --surface-elevated: #1C2333;
+      --border: #252E42;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --subtle: #64748B;
+      --accent: #8B5CF6;
+      --accent-hover: #7C3AED;
+      --accent-bright: #A78BFA;
+      --accent-soft: rgba(139, 92, 246, 0.16);
+      --accent-border: rgba(139, 92, 246, 0.48);
+      --word-highlight: #7C3AED;
+      --word-ring: #C4B5FD;
+      --radius-lg: 16px;
+      --radius-md: 10px;
+      --radius-sm: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--border);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--subtle);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ---------- HEADER ---------- */
+    header {
+      height: 54px;
+      padding: 0 18px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wordmark {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      display: inline-block;
+    }
+
+    .wordmark .logo-accent {
+      color: var(--accent-bright);
+    }
+
+    .mode-pill {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--accent-bright);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent-border);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .shortcuts {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .shortcuts span {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 6px;
+    }
+
+    .mobile-only-btn {
+      display: none;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 11px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* ---------- MAIN WORKSPACE ---------- */
+    main {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 280px 1fr;
+      overflow: hidden;
+    }
+
+    /* ---------- LEFT SIDEBAR ---------- */
+    .sidebar {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .section-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+    }
+
+    .action-row {
+      display: flex;
+      gap: 5px;
+    }
+
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 4px 9px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn-ghost:hover {
+      background: var(--surface-elevated);
+      border-color: var(--accent-border);
+    }
+
+    .feedback-line {
+      font-size: 0.72rem;
+      color: var(--accent-bright);
+      min-height: 14px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 122px;
+      min-height: 92px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 9px;
+      font-size: 0.8rem;
+      outline: none;
+    }
+
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    .toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .sub-panel {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sub-panel.disabled {
+      opacity: 0.42;
+      pointer-events: none;
+    }
+
+    .sub-panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .sub-panel-head strong {
+      color: var(--accent-bright);
+    }
+
+    .mini-pill-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+
+    .mini-pill {
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 2px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .mini-pill:hover {
+      background: var(--surface-elevated);
+      color: var(--text);
+    }
+
+    .mini-pill.active {
+      background: var(--accent);
+      color: var(--text);
+      border-color: var(--accent-bright);
+    }
+
+    /* Line Jump List */
+    .line-list-box {
+      flex: 1;
+      min-height: 85px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .line-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding-right: 2px;
+    }
+
+    .line-entry {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 8px;
+      border-radius: var(--radius-sm);
+      font-size: 0.78rem;
+      color: var(--muted);
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.12s ease;
+    }
+
+    .line-entry:hover {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .line-entry.done {
+      opacity: 0.5;
+    }
+
+    .line-entry.active {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .line-entry .num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.72rem;
+      color: var(--accent-bright);
+      flex-shrink: 0;
+    }
+
+    .line-entry .preview {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* ---------- RIGHT STAGE & CONTROLS ---------- */
+    .workspace {
+      padding: 16px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+      min-height: 0;
+    }
+
+    .stage-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .stats-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .line-progress {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--accent-bright);
+      margin-right: 4px;
+    }
+
+    .stat-chip {
+      font-size: 0.78rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 4px 11px;
+      border-radius: 999px;
+    }
+
+    .stat-chip strong {
+      color: var(--text);
+      font-weight: 600;
+    }
+
+    .status-badge {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .status-badge.speaking {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent-bright);
+    }
+
+    .status-badge.waiting {
+      background: var(--surface-elevated);
+      border-color: var(--accent-border);
+      color: var(--text);
+    }
+
+    /* Stage Surface */
+    .stage {
+      flex: 1;
+      min-height: 150px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      overflow-y: auto;
+    }
+
+    .empty-prompt {
+      margin: auto;
+      text-align: center;
+      color: var(--muted);
+      max-width: 440px;
+      line-height: 1.65;
+      font-size: 0.96rem;
+    }
+
+    .context-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.9rem;
+      line-height: 1.5;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .context-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 5px;
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    .context-copy {
+      flex: 1;
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    .spotlight-card {
+      background: var(--bg);
+      border: 1px solid var(--accent-border);
+      border-left: 5px solid var(--accent);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      font-size: clamp(1.22rem, 1.8vw, 1.55rem);
+      font-weight: 600;
+      line-height: 1.9;
+      color: var(--text);
+      max-height: 270px;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      word-break: break-word;
+    }
+
+    .word-span {
+      padding: 2px 6px;
+      border-radius: 6px;
+      color: var(--text);
+      background: transparent;
+      transition: background-color 0.1s ease, color 0.1s ease;
+    }
+
+    .word-span.current {
+      background: var(--word-highlight);
+      color: #FFFFFF;
+      box-shadow: 0 0 0 2px var(--word-ring);
+    }
+
+    /* Line Pause Progress Bar */
+    .pause-bar {
+      height: 6px;
+      background: var(--surface);
+      border-radius: 999px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .pause-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--accent-bright));
+      transition: width 0.08s linear;
+    }
+
+    /* Control Deck */
+    .deck {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .pace-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 22px;
+    }
+
+    .pace-col {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .pace-label-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      gap: 8px;
+    }
+
+    .pace-label-row strong {
+      color: var(--accent-bright);
+      white-space: nowrap;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .pill-group {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      flex: 1 1 auto;
+      min-width: 44px;
+      background: var(--bg);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .pill-btn:hover {
+      background: var(--surface-elevated);
+      color: var(--text);
+    }
+
+    .pill-btn.active {
+      background: var(--accent);
+      color: var(--text);
+      border-color: var(--accent-bright);
+    }
+
+    .transport {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-ctrl {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 9px 14px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .btn-ctrl:hover {
+      background: var(--surface-elevated);
+      border-color: var(--accent-border);
+    }
+
+    .btn-main {
+      background: var(--accent);
+      color: var(--text);
+      border: 1px solid var(--accent-bright);
+      border-radius: var(--radius-md);
+      padding: 10px 30px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(139, 92, 246, 0.32);
+      transition: all 0.14s ease;
+    }
+
+    .btn-main:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-main.playing {
+      background: var(--surface-elevated);
+      color: var(--accent-bright);
+      border-color: var(--accent-bright);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    /* ---------- MOBILE VIEW BESIDE NOTEBOOK (<= 900px) ---------- */
+    @media (max-width: 900px) {
+      .shortcuts {
+        display: none;
+      }
+
+      .mobile-only-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+
+      main {
+        position: relative;
+        display: block;
+        height: calc(100dvh - 54px);
+      }
+
+      .sidebar {
+        position: fixed;
+        top: 54px;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 30;
+        border-right: none;
+        padding: 14px;
+        display: none;
+      }
+
+      body.mobile-edit-open .sidebar {
+        display: flex;
+      }
+
+      body.mobile-edit-open .workspace {
+        display: none;
+      }
+
+      .workspace {
+        height: 100%;
+        padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+        gap: 8px;
+      }
+
+      .stage-header {
+        gap: 6px;
+      }
+
+      .stats-group {
+        gap: 6px;
+      }
+
+      .line-progress {
+        font-size: 0.84rem;
+      }
+
+      .stat-chip {
+        font-size: 0.72rem;
+        padding: 3px 8px;
+      }
+
+      .status-badge {
+        font-size: 0.68rem;
+        padding: 4px 9px;
+      }
+
+      .stage {
+        flex: 1;
+        min-height: 0;
+        padding: 12px 14px;
+        gap: 8px;
+        border-radius: 14px;
+      }
+
+      .context-row {
+        font-size: 0.8rem;
+        line-height: 1.35;
+      }
+
+      .spotlight-card {
+        flex: 1;
+        max-height: none;
+        padding: 14px 16px;
+        font-size: clamp(1.25rem, 5.2vw, 1.65rem);
+        line-height: 1.85;
+      }
+
+      .deck {
+        padding: 10px 12px;
+        gap: 9px;
+        border-radius: 14px;
+      }
+
+      .pace-grid {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .pill-btn {
+        padding: 6px 4px;
+        font-size: 0.72rem;
+        min-width: 0;
+      }
+
+      .transport {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+      }
+
+      .btn-ctrl {
+        padding: 10px 6px;
+        font-size: 0.78rem;
+        text-align: center;
+      }
+
+      .btn-main {
+        grid-column: span 3;
+        padding: 12px 16px;
+        font-size: 1rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <span class="wordmark">Dicta<span class="logo-accent">Line</span></span>
+      <span class="mode-pill">Notebook Studio</span>
+    </div>
+    <div class="shortcuts">
+      <span><kbd>Space</kbd> Play/Pause</span>
+      <span><kbd>W</kbd> Next Word</span>
+      <span><kbd>Q</kbd> Prev Word</span>
+      <span><kbd>R</kbd> Repeat</span>
+      <span><kbd>←</kbd> <kbd>→</kbd> Line</span>
+    </div>
+    <button class="mobile-only-btn" id="mobileEditToggle">✎ Text &amp; Voice</button>
+  </header>
+
+  <main>
+    <!-- SIDEBAR / MOBILE TEXT & SETTINGS SHEET -->
+    <aside class="sidebar" id="sidebarPanel">
+      <div class="section-head">
+        <span class="section-label">Source Text</span>
+        <div class="action-row">
+          <button class="btn-ghost" id="pasteBtn">Paste</button>
+          <button class="btn-ghost" id="breakBtn" title="Break long lines into 10-word lines">Break</button>
+          <button class="btn-ghost" id="clearBtn">Clear</button>
+        </div>
+      </div>
+
+      <div class="feedback-line" id="feedbackLine"></div>
+
+      <textarea id="textInput" placeholder="Paste text here. Each line break starts a new line..."></textarea>
+
+      <div class="card">
+        <div class="field">
+          <label for="voiceSelect">Voice</label>
+          <select id="voiceSelect"></select>
+        </div>
+
+        <label class="toggle">
+          <input type="checkbox" id="wordPauseToggle" checked />
+          Pause after each word (by length)
+        </label>
+
+        <div class="sub-panel" id="wordPausePanel">
+          <div class="sub-panel-head">
+            <span>Word Pause Scale</span>
+            <strong id="wordScaleText">1.0x</strong>
+          </div>
+          <input type="range" id="wordScaleSlider" min="0.5" max="2.5" step="0.1" value="1.0" />
+          <div class="mini-pill-row" id="wordScalePills">
+            <button class="mini-pill" data-scale="0.6">0.6x</button>
+            <button class="mini-pill active" data-scale="1">1.0x</button>
+            <button class="mini-pill" data-scale="1.5">1.5x</button>
+            <button class="mini-pill" data-scale="2">2.0x</button>
+          </div>
+        </div>
+
+        <label class="toggle">
+          <input type="checkbox" id="autoScrollToggle" checked />
+          Auto-scroll to highlighted word
+        </label>
+
+        <label class="toggle">
+          <input type="checkbox" id="punctuationToggle" />
+          Read punctuation aloud
+        </label>
+      </div>
+
+      <div class="line-list-box">
+        <span class="section-label">Lines (Click to Jump)</span>
+        <div class="line-list" id="lineList"></div>
+      </div>
+
+      <button class="btn-main mobile-only-btn" id="mobileDoneBtn">Done — Back to Dictation</button>
+    </aside>
+
+    <!-- WORKSPACE -->
+    <section class="workspace">
+      <div class="stage-header">
+        <div class="stats-group">
+          <span class="line-progress" id="lineProgress">Line 0 of 0</span>
+          <span class="stat-chip" id="wordStat">0 words</span>
+          <span class="stat-chip">Time left: <strong id="timeLeftStat">0s</strong></span>
+        </div>
+        <span class="status-badge" id="statusBadge">Ready</span>
+      </div>
+
+      <div class="stage" id="stageBox">
+        <div class="empty-prompt">
+          Paste your text (one line per line break), then press <strong>Play</strong> or tap <strong>Text &amp; Voice</strong> to add notes.
+        </div>
+      </div>
+
+      <div class="pause-bar">
+        <div class="pause-bar-fill" id="pauseBarFill"></div>
+      </div>
+
+      <div class="deck">
+        <div class="pace-grid">
+          <div class="pace-col">
+            <div class="pace-label-row">
+              <span>Speech Speed</span>
+              <strong id="speedLabel">0.75x</strong>
+            </div>
+            <input type="range" id="speedSlider" min="0.25" max="1.5" step="0.05" value="0.75" />
+            <div class="pill-group" id="speedPills">
+              <button class="pill-btn" data-speed="0.35">0.35x</button>
+              <button class="pill-btn" data-speed="0.5">0.50x</button>
+              <button class="pill-btn active" data-speed="0.75">0.75x</button>
+              <button class="pill-btn" data-speed="1">1.00x</button>
+            </div>
+          </div>
+
+          <div class="pace-col">
+            <div class="pace-label-row">
+              <span>Pause After Line</span>
+              <strong id="linePauseLabel">Auto</strong>
+            </div>
+            <div class="pill-group" id="linePausePills">
+              <button class="pill-btn" data-pause="0">0s</button>
+              <button class="pill-btn" data-pause="3">3s</button>
+              <button class="pill-btn" data-pause="6">6s</button>
+              <button class="pill-btn active" data-pause="auto">Auto</button>
+              <button class="pill-btn" data-pause="manual">Manual</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="transport">
+          <button class="btn-ctrl" id="prevLineBtn">⏮ Line</button>
+          <button class="btn-ctrl" id="prevWordBtn">⏮ Word</button>
+          <button class="btn-ctrl" id="repeatBtn">↻ Repeat</button>
+          <button class="btn-main" id="playBtn">▶ Play</button>
+          <button class="btn-ctrl" id="nextWordBtn">Word ⏭</button>
+          <button class="btn-ctrl" id="nextLineBtn">Line ⏭</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "dictaline_mobile_studio_v1";
+
+    const state = {
+      rawText: "",
+      lines: [],
+      lineIndex: 0,
+      wordIndex: 0,
+      renderedLineIndex: -1,
+      speed: 0.75,
+      pauseMode: "auto",
+      wordLengthPause: true,
+      wordPauseScale: 1.0,
+      autoScroll: true,
+      readPunctuation: false,
+      voiceURI: "",
+      isPlaying: false,
+      sessionActive: false,
+      awaitingNextLine: false,
+      sessionId: 0,
+      pauseTimer: null,
+      progressInterval: null,
+      feedbackTimer: null,
+      wakeLock: null
+    };
+
+    const el = {
+      textInput: document.getElementById("textInput"),
+      feedbackLine: document.getElementById("feedbackLine"),
+      voiceSelect: document.getElementById("voiceSelect"),
+      wordPauseToggle: document.getElementById("wordPauseToggle"),
+      wordPausePanel: document.getElementById("wordPausePanel"),
+      wordScaleSlider: document.getElementById("wordScaleSlider"),
+      wordScaleText: document.getElementById("wordScaleText"),
+      wordScalePills: document.getElementById("wordScalePills"),
+      autoScrollToggle: document.getElementById("autoScrollToggle"),
+      punctuationToggle: document.getElementById("punctuationToggle"),
+      lineList: document.getElementById("lineList"),
+      lineProgress: document.getElementById("lineProgress"),
+      wordStat: document.getElementById("wordStat"),
+      timeLeftStat: document.getElementById("timeLeftStat"),
+      statusBadge: document.getElementById("statusBadge"),
+      stageBox: document.getElementById("stageBox"),
+      pauseBarFill: document.getElementById("pauseBarFill"),
+      speedSlider: document.getElementById("speedSlider"),
+      speedLabel: document.getElementById("speedLabel"),
+      speedPills: document.getElementById("speedPills"),
+      linePauseLabel: document.getElementById("linePauseLabel"),
+      linePausePills: document.getElementById("linePausePills"),
+      playBtn: document.getElementById("playBtn"),
+      prevLineBtn: document.getElementById("prevLineBtn"),
+      prevWordBtn: document.getElementById("prevWordBtn"),
+      repeatBtn: document.getElementById("repeatBtn"),
+      nextWordBtn: document.getElementById("nextWordBtn"),
+      nextLineBtn: document.getElementById("nextLineBtn"),
+      pasteBtn: document.getElementById("pasteBtn"),
+      breakBtn: document.getElementById("breakBtn"),
+      clearBtn: document.getElementById("clearBtn"),
+      mobileEditToggle: document.getElementById("mobileEditToggle"),
+      mobileDoneBtn: document.getElementById("mobileDoneBtn")
+    };
+
+    async function acquireWakeLock() {
+      if (!("wakeLock" in navigator) || state.wakeLock) return;
+      try {
+        state.wakeLock = await navigator.wakeLock.request("screen");
+      } catch (e) {}
+    }
+
+    function releaseWakeLock() {
+      if (state.wakeLock) {
+        state.wakeLock.release().catch(() => {});
+        state.wakeLock = null;
+      }
+    }
+
+    function notify(msg) {
+      el.feedbackLine.textContent = msg;
+      clearTimeout(state.feedbackTimer);
+      state.feedbackTimer = setTimeout(() => {
+        el.feedbackLine.textContent = "";
+      }, 2400);
+    }
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function parseLines(text) {
+      if (!text.trim()) return [];
+      return text
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean);
+    }
+
+    function breakLongLines(text, maxWords = 10) {
+      return text
+        .split(/\r?\n/)
+        .map(line => line.trim())
+        .filter(Boolean)
+        .flatMap(line => {
+          const words = line.split(/\s+/).filter(Boolean);
+          if (words.length <= maxWords) return [line];
+          const parts = [];
+          for (let i = 0; i < words.length; i += maxWords) {
+            parts.push(words.slice(i, i + maxWords).join(" "));
+          }
+          return parts;
+        })
+        .join("\n");
+    }
+
+    function splitWords(line) {
+      return line.trim().split(/\s+/).filter(Boolean);
+    }
+
+    function speakableWord(word) {
+      if (!state.readPunctuation) return word;
+      return word
+        .replace(/,/g, " comma")
+        .replace(/\./g, " full stop")
+        .replace(/\?/g, " question mark")
+        .replace(/!/g, " exclamation mark")
+        .replace(/:/g, " colon")
+        .replace(/;/g, " semicolon");
+    }
+
+    function wordPauseMs(word) {
+      const cleanLen = Math.max(1, word.replace(/[^a-zA-Z0-9]/g, "").length);
+      const base = (260 + cleanLen * 110) * state.wordPauseScale;
+      const speedFactor = Math.min(1.6, Math.max(0.75, 0.85 / state.speed));
+      return Math.min(4000, Math.round(base * speedFactor));
+    }
+
+    function linePauseMs(line) {
+      if (state.pauseMode === "auto") {
+        const count = splitWords(line).length;
+        return Math.min(12000, Math.max(2500, count * 500));
+      }
+      if (state.pauseMode === "manual") return 0;
+      return parseInt(state.pauseMode, 10) * 1000;
+    }
+
+    function calcRemainingMs() {
+      if (!state.lines.length) return 0;
+      if (state.pauseMode === "manual") return null;
+
+      let total = 0;
+      const baseMsPerWord = 380;
+
+      for (let i = state.lineIndex; i < state.lines.length; i++) {
+        const words = splitWords(state.lines[i]);
+        const start = i === state.lineIndex ? Math.min(state.wordIndex, words.length) : 0;
+        const remWords = words.slice(start);
+
+        total += (remWords.length * baseMsPerWord) / state.speed;
+
+        if (state.wordLengthPause && remWords.length > 1) {
+          for (let w = 0; w < remWords.length - 1; w++) {
+            total += wordPauseMs(remWords[w]);
+          }
+        }
+
+        if (i < state.lines.length - 1) {
+          total += linePauseMs(state.lines[i]);
+        }
+      }
+      return total;
+    }
+
+    function formatTime(ms) {
+      if (ms === null) return "Manual";
+      const sec = Math.max(0, Math.round(ms / 1000));
+      if (sec === 0) return "0s";
+      const min = Math.floor(sec / 60);
+      const rem = sec % 60;
+      return min === 0 ? `${rem}s` : `${min}m ${String(rem).padStart(2, "0")}s`;
+    }
+
+    function updateTimeStat() {
+      el.timeLeftStat.textContent = formatTime(calcRemainingMs());
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        rawText: state.rawText,
+        lineIndex: state.lineIndex,
+        speed: state.speed,
+        pauseMode: state.pauseMode,
+        wordLengthPause: state.wordLengthPause,
+        wordPauseScale: state.wordPauseScale,
+        autoScroll: state.autoScroll,
+        readPunctuation: state.readPunctuation,
+        voiceURI: state.voiceURI
+      }));
+    }
+
+    function loadVoices() {
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices.length) return;
+      el.voiceSelect.innerHTML = "";
+      voices.forEach(v => {
+        const opt = document.createElement("option");
+        opt.value = v.voiceURI;
+        opt.textContent = `${v.name} (${v.lang})`;
+        if (v.voiceURI === state.voiceURI) opt.selected = true;
+        el.voiceSelect.appendChild(opt);
+      });
+      if (!state.voiceURI && voices[0]) {
+        state.voiceURI = voices[0].voiceURI;
+      }
+    }
+    window.speechSynthesis.onvoiceschanged = loadVoices;
+    loadVoices();
+
+    function syncControls() {
+      el.speedSlider.value = state.speed;
+      el.speedLabel.textContent = `${state.speed.toFixed(2)}x`;
+      el.speedPills.querySelectorAll(".pill-btn").forEach(btn => {
+        btn.classList.toggle("active", Math.abs(parseFloat(btn.dataset.speed) - state.speed) < 0.01);
+      });
+
+      el.wordPausePanel.classList.toggle("disabled", !state.wordLengthPause);
+      el.wordScaleSlider.value = state.wordPauseScale;
+      el.wordScaleText.textContent = `${state.wordPauseScale.toFixed(1)}x`;
+      el.wordScalePills.querySelectorAll(".mini-pill").forEach(btn => {
+        btn.classList.toggle("active", Math.abs(parseFloat(btn.dataset.scale) - state.wordPauseScale) < 0.05);
+      });
+
+      const pauseNames = {
+        "0": "0s",
+        "3": "3s",
+        "6": "6s",
+        "auto": "Auto",
+        "manual": "Manual"
+      };
+      el.linePauseLabel.textContent = pauseNames[state.pauseMode] || "Auto";
+      el.linePausePills.querySelectorAll(".pill-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.pause === state.pauseMode);
+      });
+    }
+
+    function scrollTrackedWord(target, card) {
+      if (!state.autoScroll || !target || !card) return;
+      const tRect = target.getBoundingClientRect();
+      const cRect = card.getBoundingClientRect();
+      const top = tRect.top - cRect.top + card.scrollTop - cRect.height / 2 + tRect.height / 2;
+      card.scrollTop = Math.max(0, top);
+    }
+
+    function highlightCurrentWord() {
+      const card = el.stageBox.querySelector(".spotlight-card");
+      if (!card) return;
+
+      const spans = card.querySelectorAll(".word-span");
+      spans.forEach(s => s.classList.remove("current"));
+
+      if (!state.sessionActive || !spans.length) return;
+      const idx = Math.max(0, Math.min(state.wordIndex, spans.length - 1));
+      const activeSpan = card.querySelector(`.word-span[data-idx="${idx}"]`);
+      if (activeSpan) {
+        activeSpan.classList.add("current");
+        scrollTrackedWord(activeSpan, card);
+      }
+    }
+
+    function renderLineSidebar() {
+      el.lineList.innerHTML = "";
+      state.lines.forEach((line, idx) => {
+        const row = document.createElement("div");
+        row.className = "line-entry";
+        if (idx < state.lineIndex) row.classList.add("done");
+        if (idx === state.lineIndex) row.classList.add("active");
+
+        row.innerHTML = `<span class="num">${String(idx + 1).padStart(2, "0")}</span><span class="preview">${escapeHtml(line)}</span>`;
+        row.addEventListener("click", () => {
+          state.lineIndex = idx;
+          state.wordIndex = 0;
+          state.sessionActive = true;
+          state.awaitingNextLine = false;
+          document.body.classList.remove("mobile-edit-open");
+          if (state.isPlaying) {
+            beginPlayback();
+          } else {
+            renderStage(true);
+          }
+        });
+        el.lineList.appendChild(row);
+      });
+
+      const activeRow = el.lineList.querySelector(".line-entry.active");
+      if (activeRow) activeRow.scrollIntoView({ block: "nearest" });
+    }
+
+    function renderStage(rebuildCard = false) {
+      const total = state.lines.length;
+      const wordsTotal = state.rawText.trim() ? state.rawText.trim().split(/\s+/).length : 0;
+      el.wordStat.textContent = `${wordsTotal} word${wordsTotal === 1 ? "" : "s"}`;
+      updateTimeStat();
+
+      if (!total) {
+        state.renderedLineIndex = -1;
+        el.lineProgress.textContent = "Line 0 of 0";
+        el.stageBox.innerHTML = `
+          <div class="empty-prompt">
+            Paste your text (one line per line break), then press <strong>Play</strong> or tap <strong>Text &amp; Voice</strong> to add notes.
+          </div>
+        `;
+        renderLineSidebar();
+      } else {
+        el.lineProgress.textContent = `Line ${state.lineIndex + 1} of ${total}`;
+        if (rebuildCard || state.renderedLineIndex !== state.lineIndex || !el.stageBox.querySelector(".spotlight-card")) {
+          const prev = state.lineIndex > 0 ? state.lines[state.lineIndex - 1] : null;
+          const curr = state.lines[state.lineIndex];
+          const next = state.lineIndex < total - 1 ? state.lines[state.lineIndex + 1] : null;
+
+          const wordSpans = splitWords(curr)
+            .map((w, i) => `<span class="word-span" data-idx="${i}">${escapeHtml(w)}</span>`)
+            .join(" ");
+
+          el.stageBox.innerHTML = `
+            <div class="context-row">
+              ${prev ? `<span class="context-tag">Prev</span><span class="context-copy">${escapeHtml(prev)}</span>` : ""}
+            </div>
+            <div class="spotlight-card">${wordSpans}</div>
+            <div class="context-row">
+              ${next ? `<span class="context-tag">Next</span><span class="context-copy">${escapeHtml(next)}</span>` : `<span class="context-tag">End</span><span class="context-copy">Final line</span>`}
+            </div>
+          `;
+          state.renderedLineIndex = state.lineIndex;
+          renderLineSidebar();
+        }
+        highlightCurrentWord();
+      }
+
+      el.playBtn.textContent = state.isPlaying ? "⏸ Pause" : "▶ Play";
+      el.playBtn.classList.toggle("playing", state.isPlaying);
+      saveState();
+    }
+
+    function setBadge(text, cls = "") {
+      el.statusBadge.textContent = text;
+      el.statusBadge.className = `status-badge ${cls}`;
+    }
+
+    function resetTimers() {
+      clearTimeout(state.pauseTimer);
+      clearInterval(state.progressInterval);
+      state.pauseTimer = null;
+      state.progressInterval = null;
+      el.pauseBarFill.style.width = "0%";
+    }
+
+    function stopAudio(bumpSession = true) {
+      if (bumpSession) state.sessionId++;
+      resetTimers();
+      window.speechSynthesis.cancel();
+    }
+
+    function say(text, session, onComplete) {
+      if (!state.isPlaying || session !== state.sessionId) return;
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.rate = state.speed;
+      const chosen = window.speechSynthesis.getVoices().find(v => v.voiceURI === state.voiceURI);
+      if (chosen) utter.voice = chosen;
+
+      utter.onend = () => {
+        if (!state.isPlaying || session !== state.sessionId) return;
+        onComplete();
+      };
+      utter.onerror = () => {
+        if (!state.isPlaying || session !== state.sessionId) return;
+        state.isPlaying = false;
+        releaseWakeLock();
+        setBadge("Paused");
+        renderStage(false);
+      };
+
+      window.speechSynthesis.speak(utter);
+    }
+
+    function onLineFinished(session, line) {
+      if (!state.isPlaying || session !== state.sessionId) return;
+
+      if (state.lineIndex >= state.lines.length - 1) {
+        state.isPlaying = false;
+        state.wordIndex = Math.max(0, splitWords(line).length - 1);
+        releaseWakeLock();
+        setBadge("Completed");
+        renderStage(false);
+        return;
+      }
+
+      if (state.pauseMode === "manual") {
+        state.isPlaying = false;
+        state.awaitingNextLine = true;
+        releaseWakeLock();
+        setBadge("Waiting (→ or Space)", "waiting");
+        renderStage(false);
+        return;
+      }
+
+      const wait = linePauseMs(line);
+      if (wait === 0) {
+        state.lineIndex++;
+        state.wordIndex = 0;
+        renderStage(true);
+        speakLine(session);
+        return;
+      }
+
+      state.awaitingNextLine = true;
+      setBadge(`Pause ${(wait / 1000).toFixed(1)}s`, "waiting");
+      const startedAt = Date.now();
+      state.progressInterval = setInterval(() => {
+        const pct = Math.min(100, ((Date.now() - startedAt) / wait) * 100);
+        el.pauseBarFill.style.width = `${pct}%`;
+      }, 50);
+
+      state.pauseTimer = setTimeout(() => {
+        resetTimers();
+        if (!state.isPlaying || session !== state.sessionId) return;
+        state.awaitingNextLine = false;
+        state.lineIndex++;
+        state.wordIndex = 0;
+        renderStage(true);
+        speakLine(session);
+      }, wait);
+    }
+
+    function speakWords(session, line) {
+      clearTimeout(state.pauseTimer);
+      state.pauseTimer = null;
+
+      const words = splitWords(line);
+      if (!words.length) {
+        onLineFinished(session, line);
+        return;
+      }
+
+      if (state.wordIndex >= words.length) {
+        onLineFinished(session, line);
+        return;
+      }
+
+      highlightCurrentWord();
+      updateTimeStat();
+
+      const word = words[state.wordIndex];
+      const pause = wordPauseMs(word);
+      setBadge(`Word ${state.wordIndex + 1}/${words.length} · ${word}`, "speaking");
+
+      say(speakableWord(word), session, () => {
+        if (!state.isPlaying || session !== state.sessionId) return;
+
+        if (state.wordIndex >= words.length - 1) {
+          onLineFinished(session, line);
+          return;
+        }
+
+        setBadge(`Word Pause ${(pause / 1000).toFixed(2)}s`, "waiting");
+        state.pauseTimer = setTimeout(() => {
+          if (!state.isPlaying || session !== state.sessionId) return;
+          state.wordIndex++;
+          highlightCurrentWord();
+          updateTimeStat();
+          speakWords(session, line);
+        }, pause);
+      });
+    }
+
+    function speakLine(session = state.sessionId) {
+      resetTimers();
+      if (!state.lines.length || !state.isPlaying || session !== state.sessionId) return;
+
+      const line = state.lines[state.lineIndex];
+      if (!line) return;
+
+      if (state.wordLengthPause) {
+        speakWords(session, line);
+      } else {
+        setBadge("Speaking...", "speaking");
+        const fullText = state.readPunctuation
+          ? splitWords(line).map(speakableWord).join(" ")
+          : line;
+        say(fullText, session, () => onLineFinished(session, line));
+      }
+    }
+
+    function beginPlayback() {
+      stopAudio(true);
+      acquireWakeLock();
+      const activeSession = state.sessionId;
+      state.isPlaying = true;
+      state.sessionActive = true;
+
+      if (state.awaitingNextLine) {
+        state.awaitingNextLine = false;
+        if (state.lineIndex < state.lines.length - 1) {
+          state.lineIndex++;
+          state.wordIndex = 0;
+        }
+      }
+
+      const words = splitWords(state.lines[state.lineIndex] || "");
+      if (state.wordIndex >= words.length) state.wordIndex = 0;
+
+      renderStage(false);
+      setTimeout(() => {
+        if (!state.isPlaying || activeSession !== state.sessionId) return;
+        speakLine(activeSession);
+      }, 30);
+    }
+
+    function pausePlayback() {
+      state.isPlaying = false;
+      stopAudio(true);
+      releaseWakeLock();
+      setBadge("Paused");
+      renderStage(false);
+    }
+
+    function togglePlay() {
+      if (!state.lines.length) return;
+      state.isPlaying ? pausePlayback() : beginPlayback();
+    }
+
+    function nextWord() {
+      if (!state.lines.length) return;
+      const words = splitWords(state.lines[state.lineIndex] || "");
+      state.sessionActive = true;
+      state.awaitingNextLine = false;
+
+      if (state.wordIndex < words.length - 1) {
+        state.wordIndex++;
+      } else if (state.lineIndex < state.lines.length - 1) {
+        state.lineIndex++;
+        state.wordIndex = 0;
+      } else {
+        state.wordIndex = Math.max(0, words.length - 1);
+      }
+
+      state.isPlaying = true;
+      beginPlayback();
+    }
+
+    function prevWord() {
+      if (!state.lines.length) return;
+      state.sessionActive = true;
+      state.awaitingNextLine = false;
+
+      if (state.wordIndex > 0) {
+        state.wordIndex--;
+      } else if (state.lineIndex > 0) {
+        state.lineIndex--;
+        const prevWords = splitWords(state.lines[state.lineIndex] || "");
+        state.wordIndex = Math.max(0, prevWords.length - 1);
+      } else {
+        state.wordIndex = 0;
+      }
+
+      state.isPlaying = true;
+      beginPlayback();
+    }
+
+    function changeLine(delta) {
+      if (!state.lines.length) return;
+      state.lineIndex = Math.max(0, Math.min(state.lines.length - 1, state.lineIndex + delta));
+      state.wordIndex = 0;
+      state.sessionActive = true;
+      state.awaitingNextLine = false;
+
+      if (state.isPlaying || state.pauseMode === "manual") {
+        state.isPlaying = true;
+        beginPlayback();
+      } else {
+        stopAudio(true);
+        setBadge("Ready");
+        renderStage(true);
+      }
+    }
+
+    function repeatLine() {
+      if (!state.lines.length) return;
+      state.wordIndex = 0;
+      state.sessionActive = true;
+      state.awaitingNextLine = false;
+      state.isPlaying = true;
+      beginPlayback();
+    }
+
+    function applyLinesFromTextarea(resetPos = true) {
+      state.rawText = el.textInput.value;
+      state.lines = parseLines(state.rawText);
+      if (resetPos || state.lineIndex >= state.lines.length) {
+        state.lineIndex = 0;
+      }
+      state.wordIndex = 0;
+      state.sessionActive = false;
+      state.awaitingNextLine = false;
+      state.renderedLineIndex = -1;
+      renderStage(true);
+      saveState();
+    }
+
+    // Mobile Drawer Toggle
+    el.mobileEditToggle.addEventListener("click", () => {
+      pausePlayback();
+      document.body.classList.toggle("mobile-edit-open");
+    });
+
+    el.mobileDoneBtn.addEventListener("click", () => {
+      document.body.classList.remove("mobile-edit-open");
+    });
+
+    // Event bindings
+    el.textInput.addEventListener("input", () => {
+      pausePlayback();
+      applyLinesFromTextarea(true);
+    });
+
+    el.textInput.addEventListener("paste", () => {
+      setTimeout(() => {
+        pausePlayback();
+        applyLinesFromTextarea(true);
+        notify("Pasted text");
+      }, 0);
+    });
+
+    el.pasteBtn.addEventListener("click", async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          const clip = await navigator.clipboard.readText();
+          if (typeof clip === "string" && clip.length > 0) {
+            pausePlayback();
+            el.textInput.value = clip;
+            applyLinesFromTextarea(true);
+            notify("Pasted from clipboard");
+            return;
+          }
+        }
+      } catch (e) {}
+      el.textInput.focus();
+      el.textInput.select();
+      try {
+        if (document.execCommand("paste") && el.textInput.value.trim()) {
+          pausePlayback();
+          applyLinesFromTextarea(true);
+          notify("Pasted from clipboard");
+          return;
+        }
+      } catch (e) {}
+      notify("Tap & paste into the text box");
+    });
+
+    el.breakBtn.addEventListener("click", () => {
+      if (!el.textInput.value.trim()) return;
+      pausePlayback();
+      el.textInput.value = breakLongLines(el.textInput.value, 10);
+      applyLinesFromTextarea(true);
+      notify("Split into 10-word lines");
+    });
+
+    el.clearBtn.addEventListener("click", () => {
+      pausePlayback();
+      el.textInput.value = "";
+      applyLinesFromTextarea(true);
+      setBadge("Ready");
+      notify("Cleared");
+    });
+
+    el.voiceSelect.addEventListener("change", () => {
+      state.voiceURI = el.voiceSelect.value;
+      saveState();
+      if (state.isPlaying && !state.awaitingNextLine) beginPlayback();
+    });
+
+    el.wordPauseToggle.addEventListener("change", () => {
+      state.wordLengthPause = el.wordPauseToggle.checked;
+      state.wordIndex = 0;
+      syncControls();
+      updateTimeStat();
+      saveState();
+      if (state.isPlaying && !state.awaitingNextLine) beginPlayback();
+      else renderStage(false);
+    });
+
+    el.wordScaleSlider.addEventListener("input", () => {
+      state.wordPauseScale = Math.min(2.5, Math.max(0.5, parseFloat(el.wordScaleSlider.value)));
+      syncControls();
+      updateTimeStat();
+      saveState();
+    });
+
+    el.wordScalePills.addEventListener("click", e => {
+      if (!e.target.dataset.scale) return;
+      state.wordPauseScale = parseFloat(e.target.dataset.scale);
+      syncControls();
+      updateTimeStat();
+      saveState();
+    });
+
+    el.autoScrollToggle.addEventListener("change", () => {
+      state.autoScroll = el.autoScrollToggle.checked;
+      saveState();
+      if (state.autoScroll) highlightCurrentWord();
+    });
+
+    el.punctuationToggle.addEventListener("change", () => {
+      state.readPunctuation = el.punctuationToggle.checked;
+      saveState();
+    });
+
+    el.speedSlider.addEventListener("input", () => {
+      state.speed = parseFloat(el.speedSlider.value);
+      syncControls();
+      updateTimeStat();
+      saveState();
+    });
+
+    el.speedSlider.addEventListener("change", () => {
+      if (state.isPlaying && !state.awaitingNextLine) beginPlayback();
+    });
+
+    el.speedPills.addEventListener("click", e => {
+      if (!e.target.dataset.speed) return;
+      state.speed = parseFloat(e.target.dataset.speed);
+      syncControls();
+      updateTimeStat();
+      saveState();
+      if (state.isPlaying && !state.awaitingNextLine) beginPlayback();
+    });
+
+    el.linePausePills.addEventListener("click", e => {
+      if (!e.target.dataset.pause) return;
+      state.pauseMode = e.target.dataset.pause;
+      syncControls();
+      updateTimeStat();
+      saveState();
+    });
+
+    el.playBtn.addEventListener("click", togglePlay);
+    el.prevLineBtn.addEventListener("click", () => changeLine(-1));
+    el.prevWordBtn.addEventListener("click", prevWord);
+    el.repeatBtn.addEventListener("click", repeatLine);
+    el.nextWordBtn.addEventListener("click", nextWord);
+    el.nextLineBtn.addEventListener("click", () => changeLine(1));
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && state.isPlaying) {
+        acquireWakeLock();
+      }
+    });
+
+    document.addEventListener("keydown", e => {
+      const tag = document.activeElement.tagName;
+      if (tag === "TEXTAREA" || tag === "SELECT") return;
+
+      if (e.code === "Space") {
+        e.preventDefault();
+        togglePlay();
+      } else if (e.key.toLowerCase() === "w") {
+        e.preventDefault();
+        nextWord();
+      } else if (e.key.toLowerCase() === "q") {
+        e.preventDefault();
+        prevWord();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        changeLine(1);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        changeLine(-1);
+      } else if (e.key.toLowerCase() === "r") {
+        e.preventDefault();
+        repeatLine();
+      }
+    });
+
+    // Init
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+      if (saved) {
+        Object.assign(state, saved, {
+          isPlaying: false,
+          sessionActive: false,
+          wordIndex: 0,
+          awaitingNextLine: false,
+          renderedLineIndex: -1
+        });
+        el.textInput.value = state.rawText;
+        el.wordPauseToggle.checked = state.wordLengthPause !== false;
+        el.autoScrollToggle.checked = state.autoScroll !== false;
+        el.punctuationToggle.checked = !!state.readPunctuation;
+      }
+    } catch (e) {}
+
+    syncControls();
+    applyLinesFromTextarea(false);
+  </script>
+</body>
+</html>
